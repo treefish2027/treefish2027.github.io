@@ -1,0 +1,197 @@
+.jinko-dossier {
+  --dossier-indent: clamp(.75rem, 2vw, 1.25rem);
+}
+
+.jinko-dossier .dossier-title {
+  margin-block: 1.5rem 2rem;
+}
+
+.dossier-title h1 {
+  font: 900 clamp(3rem, 10vw, 8rem)/1.07 var(--serif);
+  letter-spacing: -.075em;
+}
+
+.dossier-title p {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 1.25rem;
+  margin-top: .65rem;
+  color: var(--charcoal);
+}
+
+.dossier-title [lang="ja-Latn"] {
+  font: 700 clamp(1.25rem, 3.6vw, 2.25rem)/1.2 var(--serif);
+}
+
+.dossier-layout {
+  display: grid;
+  grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+}
+
+.dossier-nav {
+  display: block;
+  position: sticky;
+  top: 1rem;
+  align-self: start;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  border-top: 1px solid var(--ink);
+}
+
+.dossier-nav ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.dossier-nav a {
+  min-height: 2.75rem;
+  gap: .25rem;
+  justify-content: center;
+  padding: .6rem .45rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: .875rem;
+}
+
+.dossier-nav a:hover,
+.dossier-nav a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.dossier-nav [lang="en"] {
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.dossier-flow > section:first-child {
+  margin-top: 0;
+}
+
+.dossier-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(13rem, 1fr);
+  gap: clamp(1rem, 3vw, 2.75rem);
+  align-items: start;
+}
+
+.dossier-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+}
+
+.dossier-cover figcaption {
+  color: var(--charcoal);
+  margin-top: .5rem;
+  font-size: .9rem;
+}
+
+.dossier-profile .facts {
+  margin: 0;
+}
+
+.dossier-profile .facts > div {
+  padding-block: .49rem;
+}
+
+.dossier-copy {
+  line-height: 1.85;
+}
+
+.dossier-copy .designs {
+  margin-bottom: 2rem;
+}
+
+.dossier-copy .design-tile img {
+  aspect-ratio: 3 / 2;
+}
+
+.dossier-entry + .dossier-entry,
+.dossier-copy .prose + details {
+  margin-top: 1.6rem;
+}
+
+.dossier-entry h3 {
+  margin-bottom: .45rem;
+}
+
+.dossier-detail {
+  border-top: 1px solid var(--rule);
+}
+
+.dossier-detail:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.dossier-detail summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: .85rem var(--dossier-indent);
+}
+
+.dossier-detail summary:hover,
+.dossier-detail[open] > summary {
+  background: #eae8e1;
+}
+
+.dossier-detail > .prose {
+  padding: 1rem var(--dossier-indent) 1.45rem;
+  max-width: 44rem;
+}
+
+.dossier-timeline {
+  list-style: none;
+  border-inline-start: 1px solid var(--rule);
+  margin: 0;
+  padding-inline-start: 1rem;
+}
+
+.dossier-timeline li {
+  position: relative;
+}
+
+.dossier-timeline li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(-1rem - .25rem);
+  top: .7rem;
+  width: .45rem;
+  height: .45rem;
+  background: var(--ink);
+}
+
+.dossier-timeline li + li {
+  margin-top: .8rem;
+}
+
+@media (max-width: 75rem) {
+  .dossier-profile {
+    grid-template-columns: 1fr;
+  }
+
+  .dossier-cover {
+    max-width: 45rem;
+  }
+}
+
+@media (max-width: 60rem) {
+  .dossier-layout {
+    display: block;
+  }
+
+  .dossier-nav {
+    position: static;
+    max-height: none;
+    margin-bottom: 2rem;
+  }
+
+  .dossier-nav ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+  }
+}

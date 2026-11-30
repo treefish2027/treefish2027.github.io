@@ -189,6 +189,7 @@ function renderWork(work, characters) {
         art(work, work.cover, 'cover', '封面待上传'),
         el('div', { class: 'prose' },
           el('p', { class: 'eyebrow' }, work.kind),
+          work.englishTitle ? el('p', { lang: 'en' }, work.englishTitle) : null,
           summary.length ? summary : el('p', { class: 'quiet' }, '简介待公开。')))),
     cast.length ? section('CHARACTERS', '登场人物', el('div', { class: 'character-grid' },
       cast.map(character => characterCard(character, work)))) : null,
@@ -272,6 +273,73 @@ function renderCharacter(character, work) {
   );
 }
 
+function dossierLines(lines, timeline) {
+  if (!timeline) return paragraphs(lines);
+  return el('ol', { class: 'dossier-timeline' }, lines.map(line => {
+    const divider = line.indexOf('｜');
+    return divider < 0 ? el('li', {}, el('p', {}, line)) : el('li', {},
+      el('strong', {}, line.slice(0, divider)), el('p', {}, line.slice(divider + 1)));
+  }));
+}
+
+function dossierSection(record, character, dossier) {
+  const accordion = record.id === 'personality' || record.id === 'abilities';
+  const content = record.entries.map(entry => {
+    const body = el('div', { class: 'prose' }, dossierLines(entry.lines,
+      entry.lines.every(line => line.includes('｜'))));
+    if (!entry.title) return body;
+    if (accordion) {
+      return el('details', { class: 'dossier-detail' },
+        el('summary', {}, entry.title), body);
+    }
+    return el('div', { class: 'dossier-entry' }, el('h3', {}, entry.title), body);
+  });
+  if (record.id === 'appearance') {
+    content.unshift(gallery({ ...character, galleries: dossier.galleries }));
+  }
+  return section(record.english, record.title, el('div', { class: 'dossier-copy' }, content), record.id);
+}
+
+function renderJinkoDossier(character, work, dossier) {
+  document.title = character.name + ' · ' + work.title + ' · 樹の魚';
+  const style = el('link', { rel: 'stylesheet', href: new URL('assets/jinko-dossier.css', root).href });
+  document.head.append(style);
+  const cover = dossier.galleries[0].images[0];
+  const menu = [['profile', 'PROFILE', '基础档案'],
+    ...dossier.sections.map(record => [record.id, record.english, record.title])];
+  const toc = el('nav', { class: 'dossier-nav', 'aria-label': '人物档案目录' },
+    el('ul', {}, menu.map(([id, english, title]) => el('li', {},
+      el('a', { href: '#' + id }, el('span', { lang: 'en' }, english), el('span', {}, title))))));
+  const image = imageNode(imageUrl(character.folder, cover.file), cover.alt, true);
+  image.width = 1536;
+  image.height = 1024;
+  const facts = el('dl', { class: 'facts' }, dossier.facts.map(([label, value, language]) =>
+    el('div', {}, el('dt', {}, label), el('dd', language ? { lang: language } : {}, value))));
+  show(el('article', { class: 'jinko-dossier' },
+    el('div', { class: 'crumb' },
+      link('登场人物', homeUrl + '#characters', 'text-link'),
+      el('span', { 'aria-hidden': 'true' }, '/'),
+      link(work.title, workUrl(work.id), 'text-link')),
+    el('header', { class: 'dossier-title' },
+      el('h1', {}, character.name),
+      el('p', {}, el('span', { lang: 'ja-Latn' }, dossier.nameRomaji),
+        el('span', { lang: 'ja' }, dossier.nameKana))),
+    el('div', { class: 'dossier-layout' }, toc,
+      el('div', { class: 'dossier-flow' },
+        section('PROFILE', '基础档案',
+          el('div', { class: 'dossier-profile' },
+            el('figure', { class: 'dossier-cover' },
+              el('a', { href: '#appearance' }, image),
+              el('figcaption', {}, '高专时期 · 查看两张完整设定图')),
+            facts), 'profile'),
+        dossier.sections.map(record => dossierSection(record, character, dossier))))));
+  if (location.hash) {
+    const scrollToSection = () => document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    style.addEventListener('load', scrollToSection, { once: true });
+    scrollToSection();
+  }
+}
+
 function unavailable() {
   main.append(el('section', { class: 'editorial-section' },
     heading('TREEFISH', '页面暂时无法显示', 'h1'), link('返回首页', homeUrl, 'text-link')));
@@ -297,7 +365,13 @@ async function start() {
       renderWork(works.get(id), characters);
     } else if (page === 'character' && characters.has(id) && works.has(characters.get(id).work)) {
       const character = characters.get(id);
-      renderCharacter(character, works.get(character.work));
+      const work = works.get(character.work);
+      if (character.id === 'ehara-renzi') {
+        const dossier = await read(new URL('dossier.json', character.folder));
+        renderJinkoDossier(character, work, dossier);
+      } else {
+        renderCharacter(character, work);
+      }
     } else {
       unavailable();
     }
