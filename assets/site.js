@@ -273,31 +273,37 @@ function renderCharacter(character, work) {
   );
 }
 
-function dossierLines(lines, timeline) {
-  if (!timeline) return paragraphs(lines);
-  return el('ol', { class: 'dossier-timeline' }, lines.map(line => {
-    const divider = line.indexOf('｜');
-    return divider < 0 ? el('li', {}, el('p', {}, line)) : el('li', {},
-      el('strong', {}, line.slice(0, divider)), el('p', {}, line.slice(divider + 1)));
-  }));
+const dossierSpotlights = {
+  abilities: '穷理',
+  'domain-expansion': '一念三千',
+  'cursed-tool': '歧路'
+};
+
+const dossierExpandableChapters = new Set([
+  'personality', 'abilities', 'reconstructed-techniques', 'domain-expansion', 'cursed-tool', 'combat-ability'
+]);
+
+function dossierChapter(record, content) {
+  const chapter = section(record.english, record.title, content, record.id);
+  chapter.querySelector('h2').prepend(el('span', { class: 'dossier-number' }, record.number));
+  return chapter;
 }
 
 function dossierSection(record, character, dossier) {
-  const accordion = record.id === 'personality' || record.id === 'abilities';
   const content = record.entries.map(entry => {
-    const body = el('div', { class: 'prose' }, dossierLines(entry.lines,
-      entry.lines.every(line => line.includes('｜'))));
-    if (!entry.title) return body;
-    if (accordion) {
+    const body = el('div', { class: 'prose' }, entry.lines.map(line => el('p', {}, line)));
+    const featured = entry.title === dossierSpotlights[record.id];
+    if (dossierExpandableChapters.has(record.id) && !featured) {
       return el('details', { class: 'dossier-detail' },
         el('summary', {}, entry.title), body);
     }
-    return el('div', { class: 'dossier-entry' }, el('h3', {}, entry.title), body);
+    return el('div', { class: featured ? 'dossier-entry dossier-spotlight' : 'dossier-entry' },
+      el('h3', {}, entry.title), body);
   });
   if (record.id === 'appearance') {
     content.unshift(gallery({ ...character, galleries: dossier.galleries }));
   }
-  return section(record.english, record.title, el('div', { class: 'dossier-copy' }, content), record.id);
+  return dossierChapter(record, el('div', { class: 'dossier-copy' }, content));
 }
 
 function renderJinkoDossier(character, work, dossier) {
@@ -305,11 +311,13 @@ function renderJinkoDossier(character, work, dossier) {
   const style = el('link', { rel: 'stylesheet', href: new URL('assets/jinko-dossier.css', root).href });
   document.head.append(style);
   const cover = dossier.galleries[0].images[0];
-  const menu = [['profile', 'PROFILE', '基础档案'],
-    ...dossier.sections.map(record => [record.id, record.english, record.title])];
+  const profile = { id: 'profile', number: '01', english: 'PROFILE', title: '基本档案' };
   const toc = el('nav', { class: 'dossier-nav', 'aria-label': '人物档案目录' },
-    el('ul', {}, menu.map(([id, english, title]) => el('li', {},
-      el('a', { href: '#' + id }, el('span', { lang: 'en' }, english), el('span', {}, title))))));
+    el('ul', {}, [profile, ...dossier.sections].map(({ id, number, english, title }) => el('li', {},
+      el('a', { href: '#' + id },
+        el('span', { class: 'dossier-nav-number' }, number),
+        el('span', { lang: 'en' }, english),
+        el('span', { class: 'dossier-nav-title' }, title))))));
   const image = imageNode(imageUrl(character.folder, cover.file), cover.alt, true);
   image.width = 1536;
   image.height = 1024;
@@ -326,12 +334,15 @@ function renderJinkoDossier(character, work, dossier) {
         el('span', { lang: 'ja' }, dossier.nameKana))),
     el('div', { class: 'dossier-layout' }, toc,
       el('div', { class: 'dossier-flow' },
-        section('PROFILE', '基础档案',
-          el('div', { class: 'dossier-profile' },
-            el('figure', { class: 'dossier-cover' },
-              el('a', { href: '#appearance' }, image),
-              el('figcaption', {}, '高专时期 · 查看两张完整设定图')),
-            facts), 'profile'),
+        dossierChapter(profile,
+          el('div', {},
+            el('div', { class: 'dossier-profile' },
+              el('figure', { class: 'dossier-cover' },
+                el('a', { href: '#appearance' }, image),
+                el('figcaption', {}, '高专时期 · 查看两张完整设定图')),
+              facts),
+            el('div', { class: 'dossier-intro prose' },
+              el('h3', {}, '人物简介'), dossier.profileIntro.map(line => el('p', {}, line))))),
         dossier.sections.map(record => dossierSection(record, character, dossier))))));
   if (location.hash) {
     const scrollToSection = () => document.getElementById(location.hash.slice(1))?.scrollIntoView();
